@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Environment — contains credentials, never commit
+.env
+.env.local
+.env.*.local
+
+# Editor
+.vscode/
+.idea/
+.claude/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Python / Jupyter (existing project files)
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

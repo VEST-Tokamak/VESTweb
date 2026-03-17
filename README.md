@@ -1,0 +1,134 @@
+# VESTweb — Tokamak Data Explorer
+
+A web dashboard for exploring VEST and ITER tokamak experimental data (IMAS IDS format) stored in an HDF REST Server (HSDS). Built with Vite + React + TypeScript and the [`@h5web/app`](https://github.com/silx-kit/h5web) library.
+
+---
+
+## Prerequisites
+
+- **Node.js** ≥ 18 — [nodejs.org](https://nodejs.org/)
+- **npm** ≥ 9 (bundled with Node.js)
+- **Network access** to the VEST HSDS server at `http://147.46.36.244:5101`
+
+---
+
+## Installation
+
+```bash
+# 1. Clone the repository (or unzip the project folder)
+git clone <repo-url>
+cd VESTweb
+
+# 2. Install dependencies
+npm install
+```
+
+---
+
+## Configuration
+
+All connection settings are in **`.env`** in the project root:
+
+```env
+VITE_HSDS_URL=/hsds          # Dev proxy path — do not change for local dev
+VITE_HSDS_USERNAME=reader
+VITE_HSDS_PASSWORD=test
+VITE_HSDS_BASE_DIR=/public
+```
+
+The Vite dev server proxies every `/hsds/*` request to `http://147.46.36.244:5101/*`
+(configured in `vite.config.ts`), so the browser never makes a cross-origin request
+and CORS is not an issue as long as the machine running `npm run dev` can reach the server.
+
+> **Network requirement:** The machine running the dev server must be on the VEST internal
+> network (or connected via VPN) to reach `147.46.36.244:5101`.
+
+---
+
+## Running (Development)
+
+```bash
+npm run dev
+```
+
+Open **http://localhost:5173** in a browser on the same machine.
+
+### What you should see
+
+| Area | Description |
+|------|-------------|
+| **Left sidebar** | Green "Connected" dot + list of shot files from `/public/` |
+| **Main area** | Placeholder until a shot is selected |
+| **After selecting a shot** | Full H5Web explorer: IMAS IDS tree on the left, visualization panel on the right |
+
+---
+
+## Production Build
+
+```bash
+npm run build      # outputs to dist/
+npm run preview    # serve the built output locally
+```
+
+For a production deployment where the browser directly reaches the HSDS server,
+set `VITE_HSDS_URL` to the full server URL before building:
+
+```bash
+VITE_HSDS_URL=http://147.46.36.244:5101 npm run build
+```
+
+> Note: This will expose credentials in the browser bundle. For public-facing deployments,
+> set up a backend proxy with proper authentication instead.
+
+---
+
+## Project Structure
+
+```
+VESTweb/
+├── .env                    HSDS connection settings
+├── vite.config.ts          Vite config + /hsds dev proxy
+├── src/
+│   ├── config.ts           Reads HSDS constants from import.meta.env
+│   ├── types/index.ts      TypeScript types for HSDS API responses
+│   ├── App.tsx             Root layout (sidebar + main)
+│   └── components/
+│       ├── Sidebar.tsx     Fetches file list, shows connection status
+│       └── Viewer.tsx      HsdsProvider + H5Web <App> wrapper
+└── ...config files
+```
+
+---
+
+## Troubleshooting
+
+### Sidebar shows "Disconnected / Error: Server returned 5xx"
+The machine running `npm run dev` cannot reach the HSDS server.
+- Confirm you are on the VEST internal network or VPN.
+- Test with: `curl -u reader:test http://147.46.36.244:5101/about`
+- A successful response looks like: `{"state": "READY", ...}`
+
+### Sidebar shows files but H5Web viewer is blank / shows errors
+- The selected file path might be incorrect. Check the browser console for the exact
+  HSDS API error.
+- Some shot files may be stored under a different directory. Edit `VITE_HSDS_BASE_DIR`
+  in `.env` (e.g., `/public` → `/reader`).
+
+### Port already in use
+```bash
+npm run dev -- --port 5174
+```
+
+---
+
+## HSDS Server Details
+
+| Setting | Value |
+|---------|-------|
+| Endpoint | `http://147.46.36.244:5101` |
+| Public username | `reader` |
+| Public password | `test` |
+| Public data directory | `/public/` |
+
+For Python-based data access (loading/saving ODS objects), see `ods.py` and
+`database_initialization_and_load.ipynb` in this repository.
