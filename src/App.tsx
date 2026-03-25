@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
 import { HsdsContextProvider, useHsds } from './contexts/HsdsContext'
 import { SourcesContextProvider, useSources } from './contexts/SourcesContext'
 import LoginPage from './components/LoginPage'
 import Sidebar from './components/Sidebar'
-import Viewer from './components/Viewer'
 import { resolveEffectiveHsdsConfig } from './lib/effectiveHsdsConfig'
+
+const Viewer = lazy(() => import('./components/Viewer'))
 
 export default function App() {
   return (
@@ -43,7 +44,9 @@ function AppInner() {
 
       <main className="flex-1 overflow-hidden">
         {selectedFile ? (
-          <Viewer config={effectiveConfig} filepath={selectedFile} />
+          <Suspense fallback={<ViewerLoadingState />}>
+            <Viewer config={effectiveConfig} filepath={selectedFile} />
+          </Suspense>
         ) : (
           <div className="flex flex-col items-center justify-center h-full gap-3 text-gray-500">
             <svg
@@ -61,6 +64,15 @@ function AppInner() {
           </div>
         )}
       </main>
+    </div>
+  )
+}
+
+function ViewerLoadingState() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 text-gray-500">
+      <div className="h-10 w-10 animate-spin rounded-full border-2 border-gray-700 border-t-blue-500" />
+      <p className="text-sm">Loading viewer…</p>
     </div>
   )
 }

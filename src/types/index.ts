@@ -11,6 +11,12 @@ export interface HsdsDomainsResponse {
   domains: HsdsDomain[]
 }
 
+export interface HsdsAboutResponse {
+  state?: string
+  username?: string
+  [key: string]: unknown
+}
+
 // ── Group ────────────────────────────────────────────────────────────────────
 
 export interface HsdsGroup {

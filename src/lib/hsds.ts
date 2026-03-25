@@ -9,6 +9,7 @@
 
 import type { HsdsConfig } from '../contexts/HsdsContext'
 import type {
+  HsdsAboutResponse,
   HsdsAttribute,
   HsdsAttributesResponse,
   HsdsDataset,
@@ -43,6 +44,11 @@ export function createHsdsClient(config: HsdsConfig) {
   }
 
   return {
+    /** Read general server information. */
+    async getAbout(): Promise<HsdsAboutResponse> {
+      return request<HsdsAboutResponse>('/about')
+    },
+
     /** List domains (files and folders) under a folder path. */
     async getDomains(folder: string): Promise<HsdsDomain[]> {
       const folderPath = folder.endsWith('/') ? folder : `${folder}/`

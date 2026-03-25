@@ -40,6 +40,13 @@ The Vite dev server proxies every `/hsds/*` request to `http://147.46.36.244:510
 (configured in `vite.config.ts`), so the browser never makes a cross-origin request
 and CORS is not an issue as long as the machine running `npm run dev` can reach the server.
 
+For deployments where the HSDS endpoint is different, override the dev proxy target
+at runtime with a non-client env var:
+
+```bash
+HSDS_PROXY_TARGET=http://127.0.0.1:5101 npm run dev
+```
+
 > **Network requirement:** The machine running the dev server must be on the VEST internal
 > network (or connected via VPN) to reach `147.46.36.244:5101`.
 
@@ -79,6 +86,77 @@ VITE_HSDS_URL=http://147.46.36.244:5101 npm run build
 
 > Note: This will expose credentials in the browser bundle. For public-facing deployments,
 > set up a backend proxy with proper authentication instead.
+
+## Linux Server Deployment
+
+If the Linux server already runs HSDS and you want to access VESTweb from another PC
+on the same network, use one of these two patterns.
+
+### Option 1. Quick internal test with Vite dev server
+
+Run VESTweb on the Linux server and bind to all interfaces:
+
+```bash
+cd /path/to/VESTweb
+npm install
+HSDS_PROXY_TARGET=http://127.0.0.1:5101 npm run dev -- --host 0.0.0.0 --port 5173
+```
+
+Then open this from another machine:
+
+```text
+http://<linux-server-ip>:5173
+```
+
+Requirements:
+
+- The other machine must be able to reach the Linux server over the network.
+- Port `5173` must be allowed by the server firewall/security group.
+- HSDS must be reachable from the Linux server itself at `127.0.0.1:5101`
+  (or replace `HSDS_PROXY_TARGET` with the real HSDS URL).
+
+### Option 2. Recommended service deployment with Nginx
+
+Build the frontend once, serve the static `dist/` files with Nginx, and proxy
+`/hsds/*` to the local HSDS service. This avoids browser-side CORS issues and
+lets remote clients access both the UI and HSDS through the same origin.
+
+1. Build on the Linux server:
+
+```bash
+cd /path/to/VESTweb
+npm install
+VITE_HSDS_URL=/hsds VITE_HSDS_USERNAME= VITE_HSDS_PASSWORD= npm run build
+```
+
+2. Copy the built files:
+
+```bash
+sudo mkdir -p /var/www/vestweb
+sudo rsync -av dist/ /var/www/vestweb/dist/
+```
+
+3. Install the sample Nginx config:
+
+```bash
+sudo cp deploy/nginx.vestweb.conf.example /etc/nginx/conf.d/vestweb.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+4. Open the site from another machine:
+
+```text
+http://<linux-server-ip>/
+```
+
+Notes:
+
+- The sample config is in `deploy/nginx.vestweb.conf.example`.
+- Update `proxy_pass` if HSDS is not on `127.0.0.1:5101`.
+- For HTTPS, terminate TLS in Nginx and keep `VITE_HSDS_URL=/hsds`.
+- With `VITE_HSDS_USERNAME=` and `VITE_HSDS_PASSWORD=` blank, users enter credentials
+  at login time and they stay in browser session storage instead of being baked into the bundle.
 
 ---
 
@@ -148,6 +226,11 @@ The machine running `npm run dev` cannot reach the HSDS server.
 ```bash
 npm run dev -- --port 5174
 ```
+
+### Remote browser cannot open the Linux server
+- Confirm the app listens on `0.0.0.0`, not only `localhost`.
+- Check the server firewall (for example `ufw allow 5173/tcp` or `ufw allow 80/tcp`).
+- Confirm the server IP with `ip addr` or `hostname -I`.
 
 ---
 

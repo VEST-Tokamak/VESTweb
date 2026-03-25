@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSources } from '../contexts/SourcesContext'
 import { buildAuthHeader, useHsds } from '../contexts/HsdsContext'
 import type { HsdsSource } from '../contexts/SourcesContext'
+import { createHsdsClient } from '../lib/hsds'
 
 interface SourceManagerProps {
   onClose: () => void
@@ -33,8 +34,14 @@ export default function SourceManager({ onClose }: SourceManagerProps) {
 
   async function verifyConnection(targetUrl: string, targetUsername: string, targetPassword: string) {
     const authHeader = buildAuthHeader(targetUsername, targetPassword)
-    const res = await fetch(`${targetUrl}/about`, { headers: { Authorization: authHeader } })
-    if (!res.ok) throw new Error(`Server returned ${res.status}`)
+    const client = createHsdsClient({
+      url: targetUrl,
+      username: targetUsername,
+      password: targetPassword,
+      baseDir: '/',
+      authHeader,
+    })
+    await client.getAbout()
   }
 
   function resetAddForm() {

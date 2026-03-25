@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import type { HsdsConfig } from '../contexts/HsdsContext'
+import { buildAuthHeader, type HsdsConfig } from '../contexts/HsdsContext'
 import { HSDS_BASE_DIR, HSDS_URL } from '../config'
+import { createHsdsClient } from '../lib/hsds'
 
 interface LoginPageProps {
   onLogin: (config: HsdsConfig) => void
@@ -20,13 +21,12 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     setLoading(true)
 
     try {
-      const authHeader = `Basic ${btoa(`${username}:${password}`)}`
-      const res = await fetch(`${url}/about`, {
-        headers: { Authorization: authHeader },
-      })
-      if (!res.ok) throw new Error(`Server returned ${res.status}`)
+      const authHeader = buildAuthHeader(username, password)
+      const nextConfig: HsdsConfig = { url, username, password, baseDir, authHeader }
+      const client = createHsdsClient(nextConfig)
+      await client.getAbout()
 
-      onLogin({ url, username, password, baseDir, authHeader })
+      onLogin(nextConfig)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Connection failed')
     } finally {

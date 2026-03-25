@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { type HsdsConfig, useHsds } from '../contexts/HsdsContext'
 import { useSources } from '../contexts/SourcesContext'
 import { useBookmarks } from '../hooks/useBookmarks'
+import { createHsdsClient } from '../lib/hsds'
 import SourceManager from './SourceManager'
-import type { HsdsDomain, HsdsDomainsResponse } from '../types'
+import type { HsdsDomain } from '../types'
 
 interface SidebarProps {
   effectiveConfig: HsdsConfig
@@ -37,23 +38,15 @@ export default function Sidebar({
     setConnected(null)
     setError(null)
     setFiles([])
-
-    const headers = { Authorization: effectiveConfig.authHeader }
+    const client = createHsdsClient(effectiveConfig)
 
     async function loadFiles() {
       try {
-        const aboutRes = await fetch(`${effectiveConfig.url}/about`, { headers })
-        if (!aboutRes.ok) throw new Error(`Server returned ${aboutRes.status}`)
+        await client.getAbout()
         setConnected(true)
 
-        const domainsRes = await fetch(
-          `${effectiveConfig.url}/domains?domain=${effectiveConfig.baseDir}/`,
-          { headers },
-        )
-        if (!domainsRes.ok) throw new Error(`Domains fetch returned ${domainsRes.status}`)
-
-        const data: HsdsDomainsResponse = await domainsRes.json()
-        const h5Files = data.domains.filter(
+        const domains = await client.getDomains(effectiveConfig.baseDir)
+        const h5Files = domains.filter(
           (d) => d.name.endsWith('.h5') || d.name.endsWith('.nc'),
         )
         h5Files.sort((a, b) => shotNum(b.name) - shotNum(a.name))
