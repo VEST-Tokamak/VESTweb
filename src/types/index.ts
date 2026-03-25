@@ -10,3 +10,73 @@ export interface HsdsDomain {
 export interface HsdsDomainsResponse {
   domains: HsdsDomain[]
 }
+
+// ── Group ────────────────────────────────────────────────────────────────────
+
+export interface HsdsGroup {
+  id: string
+  root: string
+  domain: string
+  created: number
+  lastModified: number
+  attributeCount: number
+  linkCount: number
+}
+
+export interface HsdsRootResponse {
+  root: string   // root group id
+}
+
+// ── Link ─────────────────────────────────────────────────────────────────────
+
+export interface HsdsLink {
+  class: 'H5L_TYPE_HARD' | 'H5L_TYPE_SOFT' | 'H5L_TYPE_EXTERNAL'
+  id?: string      // for hard links
+  title: string
+  target?: string  // for soft/external links
+  collection?: 'groups' | 'datasets' | 'datatypes'
+  href: string
+}
+
+export interface HsdsLinksResponse {
+  links: HsdsLink[]
+}
+
+// ── Dataset ──────────────────────────────────────────────────────────────────
+
+export interface HsdsTypeInfo {
+  class: string
+  base?: string
+  length?: number
+}
+
+export interface HsdsShape {
+  class: string
+  dims: number[]
+}
+
+export interface HsdsDataset {
+  id: string
+  type: HsdsTypeInfo
+  shape: HsdsShape
+  attributeCount: number
+  created: number
+  lastModified: number
+}
+
+export interface HsdsDatasetValueResponse<T = unknown> {
+  value: T
+}
+
+// ── Attribute ────────────────────────────────────────────────────────────────
+
+export interface HsdsAttribute {
+  name: string
+  type: HsdsTypeInfo
+  shape: HsdsShape
+  value: unknown
+}
+
+export interface HsdsAttributesResponse {
+  attributes: HsdsAttribute[]
+}

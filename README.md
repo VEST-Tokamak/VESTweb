@@ -90,13 +90,43 @@ VESTweb/
 ├── vite.config.ts          Vite config + /hsds dev proxy
 ├── src/
 │   ├── config.ts           Reads HSDS constants from import.meta.env
+│   ├── main.tsx            React entrypoint
 │   ├── types/index.ts      TypeScript types for HSDS API responses
-│   ├── App.tsx             Root layout (sidebar + main)
+│   ├── App.tsx             App shell + login gate + selected file state
+│   ├── contexts/
+│   │   ├── HsdsContext.tsx Stores session HSDS config and logout
+│   │   └── SourcesContext.tsx  Stores named HSDS sources in localStorage
+│   ├── hooks/
+│   │   └── useBookmarks.ts Per-user bookmark persistence
+│   ├── lib/
+│   │   ├── effectiveHsdsConfig.ts Resolves the active connection settings
+│   │   └── hsds.ts         Typed HSDS REST client helpers
 │   └── components/
-│       ├── Sidebar.tsx     Fetches file list, shows connection status
+│       ├── LoginPage.tsx   Verifies credentials and saves session config
+│       ├── Sidebar.tsx     Fetches files, shows bookmarks, opens source manager
+│       ├── SourceManager.tsx  Adds/removes alternative HSDS sources
 │       └── Viewer.tsx      HsdsProvider + H5Web <App> wrapper
 └── ...config files
 ```
+
+### Runtime Flow
+
+1. `HsdsContext` restores the session config from `sessionStorage` or falls back to `.env`.
+2. `App.tsx` blocks on login until a session config exists.
+3. `App.tsx` resolves one effective HSDS config for the current session:
+   - the default login config, or
+   - the currently selected named source from `SourcesContext`
+4. `Sidebar.tsx` uses that effective config to validate the connection and list domains.
+5. `Viewer.tsx` uses the same effective config to open the selected file in H5Web.
+
+This keeps the file list and viewer pointed at the same HSDS target.
+
+### Source and bookmark persistence
+
+- The login config is stored in `sessionStorage`.
+- Named source metadata is stored in `localStorage`, but named source passwords stay in `sessionStorage`.
+- If a saved source has no password in the current browser session, the source manager asks for it again before activating that source.
+- Bookmarks are scoped to the active HSDS target (`url + username + root folder`), so different sources keep separate bookmark lists.
 
 ---
 

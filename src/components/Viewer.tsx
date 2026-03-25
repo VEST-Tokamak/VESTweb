@@ -1,8 +1,9 @@
 import { App, HsdsProvider, buildBasicAuthHeader, createBasicFetcher } from '@h5web/app'
 import '@h5web/app/styles.css'
-import { HSDS_PASSWORD, HSDS_URL, HSDS_USERNAME } from '../config'
+import type { HsdsConfig } from '../contexts/HsdsContext'
 
 interface ViewerProps {
+  config: HsdsConfig
   filepath: string
 }
 
@@ -12,14 +13,14 @@ interface ViewerProps {
  * the Authorization header. The provider handles all HDF5 data fetching;
  * <App> renders the IDS tree and visualization panel.
  */
-export default function Viewer({ filepath }: ViewerProps) {
+export default function Viewer({ config, filepath }: ViewerProps) {
   const fetcher = createBasicFetcher({
-    headers: buildBasicAuthHeader(HSDS_USERNAME, HSDS_PASSWORD),
+    headers: buildBasicAuthHeader(config.username, config.password),
   })
 
   return (
     <div style={{ height: '100%' }}>
-      <HsdsProvider url={HSDS_URL} filepath={filepath} fetcher={fetcher}>
+      <HsdsProvider url={config.url} filepath={filepath} fetcher={fetcher}>
         <App />
       </HsdsProvider>
     </div>
